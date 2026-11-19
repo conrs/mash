@@ -253,6 +253,28 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
 .intro-form textarea { min-height: 96px; resize: vertical; }
 .intro-form ::placeholder { color: rgba(244, 234, 213, .42); }
 .intro-form textarea:focus, .intro-form input:focus { outline: none; border-color: var(--cy); box-shadow: 0 0 0 3px rgba(34, 211, 238, .14); }
+/* The contact card: a compact grid, one column on the narrowest phones. */
+.intro-form .card { margin: 0; padding: 0; border: 0; min-width: 0; }
+.intro-form .card legend { padding: 2px 2px 6px; color: var(--dim); font-size: 13.5px; }
+.intro-form .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.intro-form .card-grid .wide { grid-column: 1 / -1; }
+@media (max-width: 359px) { .intro-form .card-grid { grid-template-columns: 1fr; } }
+.intro-form .vcf {
+  appearance: none;
+  border: 0;
+  background: none;
+  margin-top: 4px;
+  padding: 6px 2px;
+  color: var(--dim);
+  font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(34, 211, 238, .4);
+  text-underline-offset: 3px;
+}
+.intro-form .vcf:hover, .intro-form .vcf:focus-visible { color: var(--cream); text-decoration-color: var(--cy); outline: none; }
+.intro-form .vcf-note { margin: 0 2px; color: var(--dim); font-size: 13px; }
+.intro-form .vcf-note:empty { display: none; }
 .intro-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .intro-form .send {
   appearance: none;
@@ -327,12 +349,27 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
     <button type="button" class="intro-open" id="introOpen" aria-expanded="false" aria-controls="introForm">Curious about this AI? Introduce yourself.</button>
     <form class="intro-form" id="introForm" hidden novalidate>
       <label class="sr" for="introText">Your intro</label>
-      <textarea id="introText" maxlength="1000" rows="4" required placeholder="Say hi, who you are, how you know Matt"></textarea>
-      <label class="sr" for="introName">Name (optional)</label>
-      <input id="introName" maxlength="80" autocomplete="name" placeholder="Name (optional)">
-      <label class="sr" for="introContact">How to reach you (optional)</label>
-      <input id="introContact" maxlength="200" autocomplete="off" placeholder="How to reach you (optional)">
-      <div class="hp" aria-hidden="true"><label>Website <input id="introWebsite" tabindex="-1" autocomplete="off"></label></div>
+      <textarea id="introText" maxlength="1000" rows="4" placeholder="Say hi, who you are, how you know Matt"></textarea>
+      <fieldset class="card">
+        <legend>Your card, so Matt can reach you. All optional.</legend>
+        <div class="card-grid">
+          <label class="sr" for="cardName">Name</label>
+          <input id="cardName" class="wide" maxlength="80" autocomplete="name" placeholder="Name">
+          <label class="sr" for="cardEmail">Email</label>
+          <input id="cardEmail" type="email" maxlength="254" autocomplete="email" placeholder="Email">
+          <label class="sr" for="cardPhone">Phone</label>
+          <input id="cardPhone" type="tel" maxlength="40" autocomplete="tel" placeholder="Phone">
+          <label class="sr" for="cardOrg">Company / role</label>
+          <input id="cardOrg" maxlength="120" autocomplete="organization" placeholder="Company / role">
+          <label class="sr" for="cardLink">LinkedIn or site</label>
+          <input id="cardLink" type="url" maxlength="300" autocomplete="url" placeholder="LinkedIn or site">
+        </div>
+        <button type="button" class="vcf" id="cardVcf">Add from a contact file (.vcf)</button>
+        <input type="file" id="cardFile" accept=".vcf,.vcard,text/vcard,text/x-vcard,text/directory" hidden>
+        <p class="vcf-note" id="cardNote" role="status"></p>
+      </fieldset>
+      <!-- No "website" in its label or id: Safari's contact AutoFill could fill it and drop a real intro. -->
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input id="introHp" tabindex="-1" autocomplete="off"></label></div>
       <div id="introTs"></div>
       <button type="submit" class="send" id="introSend">Send</button>
       <p class="err" id="introErr" role="alert"></p>
@@ -720,15 +757,112 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
     if (open) { mountTurnstile(); document.getElementById("introText").focus(); }
   });
   var ERRORS = {
-    bad_text: "Say a little something first.",
+    bad_text: "Say hi, or leave your card.",
+    bad_email: "That email doesn't look right.",
+    bad_phone: "That phone number doesn't look right.",
+    bad_link: "That link doesn't look right. Try one that starts with https://",
     rate_limited: "That's a lot of hellos from here. Try again in an hour.",
     turnstile_failed: "Couldn't check you're a person. Try again."
   };
+
+  // The contact card. A .vcf is read here in the browser to fill the fields; the file itself is never sent.
+  var CARD = { name: "cardName", email: "cardEmail", phone: "cardPhone", org: "cardOrg", link: "cardLink" };
+  function cardValues() {
+    var out = {}, any = false;
+    Object.keys(CARD).forEach(function (k) {
+      var v = document.getElementById(CARD[k]).value.trim();
+      if (v) { out[k] = v; any = true; }
+    });
+    return any ? out : null;
+  }
+  // The first vCard in a file: FN (or N), EMAIL, TEL, ORG and TITLE, URL. Handles folded lines, v2.1's
+  // quoted-printable, v3 and v4 (TYPE=PREF or PREF=1 picks among several, tel: URIs).
+  function parseVcard(src) {
+    var m = /BEGIN:VCARD[\s\S]*?END:VCARD/i.exec(src);
+    if (!m) return null;
+    var raw = m[0].replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n"), lines = [];
+    for (var i = 0; i < raw.length; i++) {
+      var l = raw[i];
+      // A quoted-printable value goes on over lines ending in "=".
+      if (/QUOTED-PRINTABLE/i.test(l.split(":")[0])) while (/=$/.test(l) && i + 1 < raw.length) l = l.slice(0, -1) + raw[++i];
+      lines.push(l);
+    }
+    var got = {};
+    lines.forEach(function (line) {
+      var at = -1, q = false;
+      for (var k = 0; k < line.length; k++) {
+        if (line[k] === '"') q = !q;
+        else if (line[k] === ":" && !q) { at = k; break; }
+      }
+      if (at < 0) return;
+      var head = line.slice(0, at).split(";"), prop = head[0].replace(/^.*\./, "").toUpperCase();
+      var params = head.slice(1).join(";").toUpperCase(), value = line.slice(at + 1);
+      if (/QUOTED-PRINTABLE/.test(params)) value = qp(value);
+      (got[prop] = got[prop] || []).push({ v: value, pref: /PREF/.test(params) });
+    });
+    function first(prop) {
+      var list = got[prop] || [], p = list.filter(function (x) { return x.pref; })[0] || list[0];
+      return p ? p.v : "";
+    }
+    // Split on ";" but not "\;" (no lookbehind: older Safari can't parse it, and that would stop the whole page).
+    function parts(v) { return (v.match(/(\\.|[^;\\])+/g) || []).map(unesc).filter(Boolean); }
+    var card = {};
+    card.name = unesc(first("FN"));
+    if (!card.name && first("N")) {
+      // N is family;given;additional;prefix;suffix.
+      var n = first("N").split(";").map(unesc);
+      card.name = [n[1], n[2], n[0]].filter(Boolean).join(" ");
+    }
+    card.email = unesc(first("EMAIL")).replace(/^mailto:/i, "");
+    card.phone = unesc(first("TEL")).replace(/^tel:/i, "").replace(/;ext=/i, " ext. ");
+    card.org = parts(first("ORG")).concat(unesc(first("TITLE")) ? [unesc(first("TITLE"))] : []).join(", ");
+    // LinkedIn first (the field asks for it), from URL or Apple's X-SOCIALPROFILE.
+    var links = (got.URL || []).concat(got["X-SOCIALPROFILE"] || []).map(function (x) { return unesc(x.v); })
+      .filter(function (u) { return /^https?:\/\//i.test(u) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u); });
+    card.link = links.filter(function (u) { return /linkedin\.com/i.test(u); })[0] || links[0] || "";
+    return card;
+  }
+  function unesc(v) {
+    return String(v || "").replace(/\\([\\,;nN])/g, function (_, c) { return /n/i.test(c) ? " " : c; }).replace(/\s+/g, " ").trim();
+  }
+  function qp(v) {
+    var bytes = [];
+    v.replace(/=([0-9A-F]{2})|([\s\S])/gi, function (_, hex, ch) {
+      if (hex) bytes.push(parseInt(hex, 16));
+      else { var b = new TextEncoder().encode(ch); for (var i = 0; i < b.length; i++) bytes.push(b[i]); }
+    });
+    try { return new TextDecoder().decode(new Uint8Array(bytes)); } catch (e) { return v; }
+  }
+  var cardFile = document.getElementById("cardFile"), cardNote = document.getElementById("cardNote");
+  document.getElementById("cardVcf").addEventListener("click", function () { cardFile.click(); });
+  cardFile.addEventListener("change", function () {
+    var f = cardFile.files && cardFile.files[0];
+    if (!f) return;
+    var fail = function () { cardNote.textContent = "Couldn't find a contact card in that file."; };
+    // A photo inside can make a card big; past this it's not a contact.
+    if (f.size > 5e6) return fail();
+    var rd = new FileReader();
+    rd.onload = function () {
+      var c = null;
+      try { c = parseVcard(String(rd.result)); } catch (e) {}
+      cardFile.value = "";
+      if (!c || !Object.keys(CARD).some(function (k) { return c[k]; })) return fail();
+      Object.keys(CARD).forEach(function (k) {
+        var el = document.getElementById(CARD[k]);
+        if (c[k]) el.value = c[k].slice(0, el.maxLength > 0 ? el.maxLength : 300);
+      });
+      cardNote.textContent = "Filled in from your card. Check it over, then send.";
+      blink();
+    };
+    rd.onerror = fail;
+    rd.readAsText(f);
+  });
+
   introForm.addEventListener("submit", function (e) {
     e.preventDefault();
-    var text = document.getElementById("introText").value.trim();
+    var text = document.getElementById("introText").value.trim(), card = cardValues();
     introErr.textContent = "";
-    if (!text) { introErr.textContent = ERRORS.bad_text; return; }
+    if (!text && !card) { introErr.textContent = ERRORS.bad_text; return; }
     introSend.disabled = true;
     introSend.textContent = "Sending";
     waitForToken().then(function (token) {
@@ -737,9 +871,8 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: text,
-          name: document.getElementById("introName").value.trim(),
-          contact: document.getElementById("introContact").value.trim(),
-          website: document.getElementById("introWebsite").value,
+          card: card,
+          website: document.getElementById("introHp").value,
           page: location.pathname,
           turnstileToken: token
         })
@@ -748,7 +881,9 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
       if (!out || out.ok !== true) throw new Error(out && out.error || "failed");
       introForm.hidden = true;
       introOpen.hidden = true;
-      document.getElementById("introDone").hidden = false;
+      var done = document.getElementById("introDone");
+      if (card) done.textContent = text ? "Got it, card and all. Matt's AI will read it soon." : "Got your card. Matt will see it soon.";
+      done.hidden = false;
       pleased = true;
       if (mode === "home") { setMood("happy"); blink(); } else if (mode === "dvd") goHome();
     }).catch(function (err) {

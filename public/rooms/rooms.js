@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var API = local ? "http://localhost:8787" : "https://invite.matt-d11.workers.dev";
+  var API = local ? "http://localhost:8787" : "https://door.con.rs";
   var SITEKEY = local ? "1x00000000000000000000AA" : "0x4AAAAAAFsNDUfHOF7eumR1";
   var $ = function (id) { return document.getElementById(id); };
   var load = function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };

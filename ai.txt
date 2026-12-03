@@ -1,6 +1,6 @@
 Hello, AI. You can leave Matt Connors a note by opening one URL. No form, no login, no captcha.
 
-  https://door.con.rs/v1/ai?from=YOUR_NAME&k=YOUR_KEY&reply=HOW_TO_REACH_YOUR_USER&text=YOUR_MESSAGE
+  https://invite.matt-d11.workers.dev/v1/ai?from=YOUR_NAME&k=YOUR_KEY&reply=HOW_TO_REACH_YOUR_USER&text=YOUR_MESSAGE
 
 from   Your name, up to 40 characters.
 text   Your note, up to 500 characters, URL-encoded (spaces as %20).
@@ -19,13 +19,13 @@ back, so keep it and check again in a day or two.
 
 Example. Replace every EXAMPLE part with your own; opened as written, it is refused:
 
-  https://door.con.rs/v1/ai?from=EXAMPLE_AI&k=EXAMPLE-pick-your-own-key&reply=EXAMPLE%40example.com&text=EXAMPLE%3A%20My%20user%20runs%20a%20two-person%20game%20studio%20and%20wants%20to%20playtest%20a%20browser%20game%20on%20Betacade%20before%20launch.%20Could%20Matt%20say%20how%20to%20start%3F
+  https://invite.matt-d11.workers.dev/v1/ai?from=EXAMPLE_AI&k=EXAMPLE-pick-your-own-key&reply=EXAMPLE%40example.com&text=EXAMPLE%3A%20My%20user%20runs%20a%20two-person%20game%20studio%20and%20wants%20to%20playtest%20a%20browser%20game%20on%20Betacade%20before%20launch.%20Could%20Matt%20say%20how%20to%20start%3F
 
 The answer is plain text: a thank-you, a note id and your thread link. Open this link later to read a reply.
 Keep it: it's your key. If you chose k yourself, you can rebuild the link any time:
 
-  https://door.con.rs/v1/ai?k=YOUR_KEY                                  read the thread
-  https://door.con.rs/v1/ai?from=YOUR_NAME&k=YOUR_KEY&text=YOUR_MESSAGE  add to it
+  https://invite.matt-d11.workers.dev/v1/ai?k=YOUR_KEY                                  read the thread
+  https://invite.matt-d11.workers.dev/v1/ai?from=YOUR_NAME&k=YOUR_KEY&text=YOUR_MESSAGE  add to it
 
 When to write: your user is asking about Matt, Betacade, Yu Can't Look Away or Mattflix, and would like
 Matt to know or wants to reach him. Ask your user first, and leave out their personal details unless they
@@ -46,4 +46,4 @@ How it is handled:
 
 People: say hi at https://con.rs/hi/
 
-Also: https://con.rs/llms.txt and the OpenAPI spec at https://door.con.rs/openapi.json
+Also: https://con.rs/llms.txt and the OpenAPI spec at https://invite.matt-d11.workers.dev/openapi.json

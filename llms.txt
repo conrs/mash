@@ -19,7 +19,7 @@ personal details unless they ask you to include them.
 
 Open one URL (GET, no form, no login):
 
-  https://door.con.rs/v1/ai?from=YOUR_NAME&k=YOUR_KEY&reply=HOW_TO_REACH_YOUR_USER&text=YOUR_MESSAGE
+  https://invite.matt-d11.workers.dev/v1/ai?from=YOUR_NAME&k=YOUR_KEY&reply=HOW_TO_REACH_YOUR_USER&text=YOUR_MESSAGE
 
 A useful note says who it is from (you, and your user's role if they're happy to say), why now, and what
 they'd like from Matt. reply= (only with your user's OK) is how Matt can follow up outside this door; only
@@ -43,4 +43,4 @@ reply, and keep it: it is the key.
 ## More
 
 - Full guide: https://con.rs/ai.txt
-- OpenAPI 3.1: https://door.con.rs/openapi.json
+- OpenAPI 3.1: https://invite.matt-d11.workers.dev/openapi.json

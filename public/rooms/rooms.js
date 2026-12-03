@@ -24,9 +24,10 @@
   }
 
   // ---- mutual stars: both people see the match, with the other's links
-  var matches = {};
+  var matches = {}, conns = [];
   function matched(m, fresh) {
     if (matches[m.ref]) return;
+    conns.push(m); if (mode === "graph") graph();
     var box = $("matches");
     if (!box.firstChild) { box.appendChild(el("h2", null, "Your matches")); box.appendChild(el("p", "sub", "You starred each other. Say hi.")); }
     var row = el("div", "match"), b = el("b", null, m.name);
@@ -80,7 +81,9 @@
     }
     people.forEach(function (p, i) { cards.push(card(p, i)); $("cards").appendChild(cards[i]); });
     topics(me);
+    if (me) $("graphTab").hidden = false;
     mode = load("rooms:mode") || (matchMedia("(max-width:700px)").matches ? "swipe" : "list");
+    if (mode === "graph" && !me) mode = "list";
     var picked = (me && me.picked) || load("rooms:topics");
     if (picked) { want = new Set(picked); begin(false); } else $("pick").hidden = false;
   }
@@ -216,10 +219,50 @@
   function setMode(m) {
     mode = m; store("rooms:mode", m);
     Array.prototype.forEach.call(document.querySelectorAll(".modes button"), function (b) { b.setAttribute("aria-pressed", b.dataset.m === m); });
-    $("swipe").classList.toggle("hide", m !== "swipe"); $("list").classList.toggle("hide", m !== "list");
-    if (m === "swipe") fill(); else apply();
+    $("swipe").classList.toggle("hide", m !== "swipe"); $("list").classList.toggle("hide", m !== "list"); $("graph").classList.toggle("hide", m !== "graph");
+    if (m === "swipe") fill(); else if (m === "graph") graph(); else apply();
   }
   document.querySelector(".modes").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
+
+  // ---- connections: you in the middle, the people you starred each other with around you, each line labelled with the
+  // events you were both at. Only your own connections: never whom they matched with.
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function short(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function graph() {
+    var box = $("graphBox"), info = $("graphInfo");
+    box.replaceChildren(); info.replaceChildren();
+    if (!conns.length) { box.appendChild(el("p", "left", "No connections yet. Star people; when someone stars you back, they show up here.")); return; }
+    var W = 360, H = 360, cx = W / 2, cy = H / 2, R = conns.length === 1 ? 110 : 130;
+    var g = svg("svg", { viewBox: "0 0 " + W + " " + H, class: "graph", role: "img", "aria-label": "Your connections" });
+    var pos = conns.map(function (c, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / conns.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+    conns.forEach(function (c, i) {
+      g.appendChild(svg("line", { x1: cx, y1: cy, x2: pos[i][0], y2: pos[i][1], class: "edge" }));
+      var mx = (cx + pos[i][0]) / 2, my = (cy + pos[i][1]) / 2;
+      var label = c.shared.length === 1 ? short(c.shared[0].title, 18) : c.shared.length + " events";
+      if (conns.length <= 8) g.appendChild(svg("text", { x: mx, y: my - 4, class: "elabel" }, label));
+    });
+    g.appendChild(svg("circle", { cx: cx, cy: cy, r: 26, class: "me" }));
+    g.appendChild(svg("text", { x: cx, y: cy + 5, class: "mel" }, "You"));
+    conns.forEach(function (c, i) {
+      var n = svg("g", { class: "node", tabindex: "0", role: "button", "aria-label": c.name });
+      n.appendChild(svg("circle", { cx: pos[i][0], cy: pos[i][1], r: 20 }));
+      n.appendChild(svg("text", { x: pos[i][0], y: pos[i][1] + 5, class: "ini" }, c.name.split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase()));
+      n.appendChild(svg("text", { x: pos[i][0], y: pos[i][1] + (pos[i][1] > cy ? 38 : -28), class: "nl" }, short(c.name, 16)));
+      var pick = function () { show(c); Array.prototype.forEach.call(g.querySelectorAll(".node"), function (x) { x.classList.toggle("on", x === n); }); };
+      n.addEventListener("click", pick); n.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      g.appendChild(n);
+    });
+    box.appendChild(g);
+    show(conns[0]); g.querySelector(".node").classList.add("on");
+    function show(c) {
+      info.replaceChildren(el("h2", null, c.name));
+      if (c.links.length) { var ul = el("ul", "links"); c.links.forEach(function (l) { var li = el("li"), a = el("a", null, l.label); a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.addEventListener("click", function () { post("go", { to: c.ref, link: l.label }); }); li.appendChild(a); ul.appendChild(li); }); info.appendChild(ul); }
+      else info.appendChild(el("p", "n", "No links posted."));
+      info.appendChild(el("p", "kv", "You were both at:"));
+      var ev = el("ul", "links"); c.shared.forEach(function (r) { var li = el("li"), a = el("a", null, r.title + (r.heldOn ? " (" + r.heldOn + ")" : "")); a.href = "?e=" + encodeURIComponent(r.slug); li.appendChild(a); ev.appendChild(li); }); info.appendChild(ev);
+    }
+  }
 
   // ---- "good match?" for people they clicked through to last time
   function askRate(list) {

@@ -51,6 +51,9 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 .left{color:var(--mute);font-size:.85rem;text-align:center;margin:8px 0 0}
 .send{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}.send h2{font-size:1.1rem;margin:0 0 4px}
 .row{display:flex;gap:10px}.row>div{flex:1}.err{color:var(--err);font-size:.9rem}.ok{color:var(--acc)}.hp{position:absolute;left:-9999px}
+.matches{background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:12px 16px;margin:0 0 16px;overflow-wrap:anywhere}.matches h2{font-size:1.1rem;margin:0}.matches .sub{margin:0 0 6px}
+.match{margin:6px 0}.match a{color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--acc);color:var(--onacc);padding:12px 18px;border-radius:12px;font-weight:600;z-index:10;margin:0}
 .rooms a{display:block;padding:12px 16px;margin:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);text-decoration:none}
 </style>
 </head>
@@ -59,6 +62,7 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 <p class="sub" id="subtitle"></p>
 <p class="note" id="hello" hidden></p>
 <p class="sub" id="status">Loading…</p>
+<section id="matches" class="matches" hidden></section>
 <div id="ask"></div>
 
 <section id="pick" class="pick" hidden><h2>What are you into?</h2>
@@ -94,6 +98,7 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 <p class="ok" id="sent" hidden>Thanks! It's in the queue. We'll make its page soon.</p></section>
 </main>
 
+<p id="toast" class="toast" role="status" hidden></p>
 <dialog id="dlg"><button class="x" type="button" aria-label="Close">×</button><div class="dlg prof" id="body"></div>
 <div class="dlg foot"><button class="keen" id="keen" type="button" aria-pressed="false">Interested in meeting</button><button class="keen alt" id="dskip" type="button">Skip</button>
 <p class="fine" id="dlgFine"></p></div></dialog>

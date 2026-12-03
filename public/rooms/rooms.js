@@ -69,6 +69,7 @@
     $("title").textContent = data.room.title;
     $("subtitle").textContent = (data.room.subtitle ? data.room.subtitle + " · " : "") + data.people.length + " people. People who posted fewer links come first. Tap anyone to see their profile.";
     $("caveat").textContent = data.room.note || "";
+    if (data.room.url) { var a = el("a", null, "The event's page"); a.href = data.room.url; a.target = "_blank"; a.rel = "noopener noreferrer"; $("evLink").appendChild(a); $("evLink").hidden = false; }
     // never yourself
     people = data.people.filter(function (p) { return !me || p.ref !== me.ref; });
     var idx = {}; people.forEach(function (p, i) { idx[p.ref] = i; });
@@ -285,7 +286,7 @@
     var s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onRoomsTurnstile"; s.async = true; document.head.appendChild(s);
   }
   $("sendForm").addEventListener("focusin", mountTurnstile);
-  var ERRORS = { bad_event: "Name the event.", bad_text: "Add the chat: a file or paste it (at most 500,000 characters).", rate_limited: "That's a lot at once. Try again in an hour.",
+  var ERRORS = { bad_event: "Name the event.", bad_text: "Add the chat or the attendee list: a file, or paste it (at most 500,000 characters).", bad_url: "The event link should start with https://", rate_limited: "That's a lot at once. Try again in an hour.",
     turnstile_failed: "Couldn't check you're a person. Try again.", too_large: "That file is too big (500,000 characters at most)." };
   $("sendForm").addEventListener("submit", function (e) {
     e.preventDefault(); $("sendErr").textContent = "";
@@ -296,7 +297,7 @@
       var n = 0;
       return new Promise(function (done) { (function wait() { if (tsToken || n++ >= 40) return done(text); setTimeout(wait, 250); })(); });
     }).then(function (text) {
-      var b = { event: $("ev").value, text: text, filename: f ? f.name : undefined, heldOn: $("evDate").value || undefined, website: $("website").value, turnstileToken: tsToken || undefined };
+      var b = { event: $("ev").value, url: $("evUrl").value.trim() || undefined, text: text, filename: f ? f.name : undefined, heldOn: $("evDate").value || undefined, website: $("website").value, turnstileToken: tsToken || undefined };
       if (CODE && ME) b.p = CODE; else b.sender = $("evName").value || undefined;
       return fetch(API + "/v1/rooms/transcripts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
     }).then(function (r) {

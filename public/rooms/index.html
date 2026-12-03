@@ -83,7 +83,7 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 <div class="acts"><button type="button" class="undo" id="undo" aria-label="Undo">↶</button><button type="button" id="skip">Skip</button><button type="button" class="go" id="yes">Interested ★</button></div>
 <p class="left" id="left"></p><p class="fine">Swipe right if you'd like to meet, left to skip. Arrow keys work too.</p></section>
 <section id="list"><input id="q" type="search" placeholder="Search names, companies, what people need…" aria-label="Search">
-<p class="sub" id="caveat"></p>
+<p class="sub" id="caveat"></p><p class="sub" id="evLink" hidden></p>
 <button type="button" class="link hide" id="showsk"></button>
 <div id="cards"></div></section>
 <section id="graph" class="hide"><div id="graphBox"></div><div id="graphInfo" class="ginfo prof"></div>
@@ -92,12 +92,13 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 <section id="rooms" class="rooms" hidden><h2>Your rooms</h2><div id="roomList"></div></section>
 
 <section class="send" id="send"><h2>Were you at another event?</h2>
-<p class="sub">Send its chat (a saved Zoom chat, or paste it) and we'll make a page like this one for it. If you came here from your own link, the people from it show up in your deck.</p>
+<p class="sub">Send its chat (a saved Zoom chat) or its attendee list (a host's export from Luma, Meetup or Partiful, or the guest list copied from the event page), and we'll make a page like this one for it. If you came here from your own link, the people from it show up in your deck.</p>
 <form id="sendForm" novalidate>
 <div class="row"><div><label for="ev">Event</label><input id="ev" maxlength="160" required placeholder="Name of the talk or meetup"></div>
 <div><label for="evDate">Date</label><input id="evDate" type="date"></div></div>
-<label for="evFile">Chat file (.txt, .vtt, .csv)</label><input id="evFile" type="file" accept=".txt,.vtt,.csv,.srt,text/plain">
-<label for="evText">Or paste it</label><textarea id="evText" placeholder="Paste the chat here"></textarea>
+<label for="evUrl">Event link (optional)</label><input id="evUrl" type="url" maxlength="500" placeholder="https://lu.ma/…">
+<label for="evFile">Chat or attendee list (.txt, .vtt, .csv)</label><input id="evFile" type="file" accept=".txt,.vtt,.csv,.srt,text/plain">
+<label for="evText">Or paste it</label><textarea id="evText" placeholder="Paste the chat or the guest list here"></textarea>
 <div id="who"><label for="evName">Your name (optional)</label><input id="evName" maxlength="200"></div>
 <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div id="sendTs"></div>

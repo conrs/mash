@@ -55,6 +55,7 @@
       $("hello").hidden = false;
       $("hello").textContent = "Hi " + me.name.split(" ")[0] + ". This link is yours: it records that you opened it, whose profiles you look at and whose links you click. If someone you star stars you back, you'll both see it here. Nothing else.";
       $("who").hidden = true;
+      $("removeMe").hidden = false;
     }
     if (!data) {
       $("status").textContent = ROOM ? "We couldn't find that event." : "";
@@ -276,6 +277,14 @@
     $("ask").appendChild(box);
   }
 
+  // ---- remove me: their profile goes from every page, at once
+  $("removeMe").addEventListener("click", function () {
+    if (!confirm("Remove your profile, links and everything your link recorded from every page? This can't be undone.")) return;
+    fetch(API + "/v1/rooms/remove", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p: CODE }) })
+      .then(function (r) { if (!r.ok) throw 0; try { localStorage.removeItem("rooms:p"); } catch (e) {} $("removeMe").hidden = true; $("removed").hidden = false; $("hello").hidden = true; ME = null; })
+      .catch(function () { alert("Couldn't remove you just now. Try again in a bit."); });
+  });
+
   // ---- send in another event's chat
   var tsToken = "", tsLoaded = false;
   function mountTurnstile() {
@@ -286,7 +295,7 @@
     var s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onRoomsTurnstile"; s.async = true; document.head.appendChild(s);
   }
   $("sendForm").addEventListener("focusin", mountTurnstile);
-  var ERRORS = { bad_event: "Name the event.", bad_text: "Add the chat or the attendee list: a file, or paste it (at most 500,000 characters).", bad_url: "The event link should start with https://", rate_limited: "That's a lot at once. Try again in an hour.",
+  var ERRORS = { bad_event: "Name the event.", bad_text: "Add the chat or the attendee list: a file, or paste it (at most 500,000 characters).", bad_url: "The event link should start with https://", not_allowed: "Tick the box if you're allowed to share it.", rate_limited: "That's a lot at once. Try again in an hour.",
     turnstile_failed: "Couldn't check you're a person. Try again.", too_large: "That file is too big (500,000 characters at most)." };
   $("sendForm").addEventListener("submit", function (e) {
     e.preventDefault(); $("sendErr").textContent = "";
@@ -297,7 +306,8 @@
       var n = 0;
       return new Promise(function (done) { (function wait() { if (tsToken || n++ >= 40) return done(text); setTimeout(wait, 250); })(); });
     }).then(function (text) {
-      var b = { event: $("ev").value, url: $("evUrl").value.trim() || undefined, text: text, filename: f ? f.name : undefined, heldOn: $("evDate").value || undefined, website: $("website").value, turnstileToken: tsToken || undefined };
+      if (!$("allowed").checked) throw "not_allowed";
+      var b = { allowed: true, event: $("ev").value, url: $("evUrl").value.trim() || undefined, text: text, filename: f ? f.name : undefined, heldOn: $("evDate").value || undefined, website: $("website").value, turnstileToken: tsToken || undefined };
       if (CODE && ME) b.p = CODE; else b.sender = $("evName").value || undefined;
       return fetch(API + "/v1/rooms/transcripts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
     }).then(function (r) {

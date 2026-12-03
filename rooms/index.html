@@ -54,6 +54,12 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 .matches{background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:12px 16px;margin:0 0 16px;overflow-wrap:anywhere}.matches h2{font-size:1.1rem;margin:0}.matches .sub{margin:0 0 6px}
 .match{margin:6px 0}.match a{color:var(--acc)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--acc);color:var(--onacc);padding:12px 18px;border-radius:12px;font-weight:600;z-index:10;margin:0}
+.graph{display:block;width:100%;max-width:420px;margin:0 auto}.graph .edge{stroke:var(--line);stroke-width:2}
+.graph .elabel{font-size:10px;fill:var(--mute);text-anchor:middle}.graph .me{fill:var(--acc)}.graph .mel{fill:var(--onacc);font-size:13px;font-weight:700;text-anchor:middle}
+.graph .node{cursor:pointer;outline:none}.graph .node circle{fill:var(--card);stroke:var(--acc);stroke-width:2}.graph .node.on circle,.graph .node:focus-visible circle{fill:var(--acc)}
+.graph .ini{font-size:12px;font-weight:700;fill:var(--acc);text-anchor:middle;pointer-events:none}.graph .node.on .ini{fill:var(--onacc)}
+.graph .nl{font-size:11px;fill:var(--fg);text-anchor:middle}
+.ginfo{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0 0;overflow-wrap:anywhere}.ginfo:empty{display:none}.ginfo h2{font-size:1.1rem;margin:0}
 .rooms a{display:block;padding:12px 16px;margin:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--fg);text-decoration:none}
 </style>
 </head>
@@ -72,14 +78,16 @@ dialog::backdrop{background:var(--scrim)}.dlg{padding:20px;overflow-wrap:anywher
 <button type="button" class="link" id="all">Skip this and show everyone</button></section>
 
 <div id="main" hidden><p class="bar"><span id="tl"></span><button type="button" class="link" id="change">Change topics</button></p>
-<div class="modes" role="group" aria-label="View"><button type="button" data-m="swipe">One at a time</button><button type="button" data-m="list">Everyone</button></div>
+<div class="modes" role="group" aria-label="View"><button type="button" data-m="swipe">One at a time</button><button type="button" data-m="list">Everyone</button><button type="button" data-m="graph" id="graphTab" hidden>Connections</button></div>
 <section id="swipe"><div class="deck" id="deck"></div>
 <div class="acts"><button type="button" class="undo" id="undo" aria-label="Undo">↶</button><button type="button" id="skip">Skip</button><button type="button" class="go" id="yes">Interested ★</button></div>
 <p class="left" id="left"></p><p class="fine">Swipe right if you'd like to meet, left to skip. Arrow keys work too.</p></section>
 <section id="list"><input id="q" type="search" placeholder="Search names, companies, what people need…" aria-label="Search">
 <p class="sub" id="caveat"></p>
 <button type="button" class="link hide" id="showsk"></button>
-<div id="cards"></div></section></div>
+<div id="cards"></div></section>
+<section id="graph" class="hide"><div id="graphBox"></div><div id="graphInfo" class="ginfo prof"></div>
+<p class="fine">Only people you starred who starred you back. Nobody else sees your connections.</p></section></div>
 
 <section id="rooms" class="rooms" hidden><h2>Your rooms</h2><div id="roomList"></div></section>
 

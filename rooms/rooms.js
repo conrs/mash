@@ -19,7 +19,26 @@
   function post(kind, o) {
     if (!CODE || !ME) return;
     o.p = CODE; o.room = ROOM; o.kind = kind;
-    fetch(API + "/v1/rooms/signal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o), keepalive: true }).catch(function () {});
+    fetch(API + "/v1/rooms/signal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o), keepalive: true })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.match) matched(j.match, true); }).catch(function () {});
+  }
+
+  // ---- mutual stars: both people see the match, with the other's links
+  var matches = {};
+  function matched(m, fresh) {
+    if (matches[m.ref]) return;
+    var box = $("matches");
+    if (!box.firstChild) { box.appendChild(el("h2", null, "Your matches")); box.appendChild(el("p", "sub", "You starred each other. Say hi.")); }
+    var row = el("div", "match"), b = el("b", null, m.name);
+    row.appendChild(b);
+    m.links.forEach(function (l) {
+      var a = el("a", null, l.label); a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.addEventListener("click", function () { post("go", { to: m.ref, link: l.label }); });
+      row.appendChild(document.createTextNode(" · ")); row.appendChild(a);
+    });
+    if (!m.links.length) row.appendChild(el("span", "n", " · no links posted"));
+    box.appendChild(row); box.hidden = false; matches[m.ref] = true;
+    if (fresh) { var t = $("toast"); t.textContent = "It's a match! You and " + m.name.split(" ")[0] + " starred each other."; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, 4000); }
   }
 
   var ME = null, people = [], cards = [], keen = new Set(), skip = new Set(), want = new Set(), cur = null, showSk = false, hist = [], queue = [], mode;
@@ -33,7 +52,7 @@
     ME = me;
     if (me) {
       $("hello").hidden = false;
-      $("hello").textContent = "Hi " + me.name.split(" ")[0] + ". This link is yours: it records that you opened it, whose profiles you look at and whose links you click, so we can ask if they were good matches and make intros. Nothing else.";
+      $("hello").textContent = "Hi " + me.name.split(" ")[0] + ". This link is yours: it records that you opened it, whose profiles you look at and whose links you click. If someone you star stars you back, you'll both see it here. Nothing else.";
       $("who").hidden = true;
     }
     if (!data) {
@@ -53,6 +72,7 @@
     people = data.people.filter(function (p) { return !me || p.ref !== me.ref; });
     var idx = {}; people.forEach(function (p, i) { idx[p.ref] = i; });
     if (me) {
+      (me.mutual || []).forEach(function (m) { matched(m, false); });
       me.interested.forEach(function (r) { if (r in idx) keen.add(idx[r]); });
       me.skipped.forEach(function (r) { if (r in idx) skip.add(idx[r]); });
       var rate = me.rate.filter(function (r) { return r in idx; });
@@ -144,7 +164,7 @@
 
   // ---- the profile dialog
   var dlg = $("dlg");
-  $("dlgFine").textContent = "Only Matt sees who's interested in whom, and he'll make the intro if it's mutual.";
+  $("dlgFine").textContent = "They only find out if they star you too. Then you both see it's a match.";
   function showDlg() {
     var k = keen.has(cur); $("keen").setAttribute("aria-pressed", k);
     $("keen").textContent = k ? "Interested ✓ (tap to undo)" : "Interested in meeting";

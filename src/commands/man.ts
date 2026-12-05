@@ -16,6 +16,7 @@ const PAGES: {[command: string]: [string, string]} = {
   less: ["less [FILE]", "Show FILE (or stdin). The page scrolls, so there's nothing to page."],
   ls: ["ls [-a] [PATH]", "List a directory. Names starting with a dot are hidden unless you pass -a."],
   man: ["man COMMAND", "Show the manual page for COMMAND. You're reading one."],
+  message: ["message", "Leave Matt a message: type it (an empty line finishes), then your email so he can write back. ctrl-D cancels."],
   mash: ["mash [NAME]", "Start a nested shell. ctrl-D leaves it."],
   md2html: ["md2html", "Read markdown on stdin and print it as HTML. Try: cat FILE | md2html"],
   more: ["more [FILE]", "Same as less."],

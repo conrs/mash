@@ -37,7 +37,7 @@ Welcome to my silly experiment - a terminal-like experience for the web. I've tr
 
 There is a rough filesystem which is populated by my <a href="https://blog.con.rs" target="_blank">blog</a> articles. 
 
-Try using "<a href="javascript:void(0);" onclick="inputCommand('help');">help</a>" to see the current list of commands.
+Try using "<a href="javascript:void(0);" onclick="inputCommand('help');">help</a>" to see the current list of commands, or "<a href="javascript:void(0);" onclick="inputCommand('message');">message</a>" to leave me one.
 </div>
 <div id="cursor_container">
 	<!-- If we put a newline between these, then there will be a space between them during rendering -->
@@ -48,6 +48,7 @@ Try using "<a href="javascript:void(0);" onclick="inputCommand('help');">help</a
 <input type="text" value="" id="mobile_tricker" autocorrect="off" autocapitalize="off" list="suggested_commands"/>
 <datalist id="suggested_commands">
 	<option value="help"></option>
+	<option value="message"></option>
 	<option value="rotate"></option>
 	<option value="ls blog/"></option>
 	<option value="cat /blog/2020-09-08-pleasant-surprises.md | md2html"></option>

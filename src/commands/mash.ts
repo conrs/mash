@@ -24,6 +24,7 @@ import { Pager } from "./pager";
 import { Man } from "./man";
 import { Decode } from "./decode";
 import { Strings } from "./strings";
+import { Message } from "./message";
 import { HistoryTracker } from "./history";
 import { complete } from "./complete";
 import { splitPipeline, tokenize } from "../util/tokenize";
@@ -69,6 +70,7 @@ export default class Mash extends Command {
         Help.register(new Man())
         Help.register(new Decode())
         Help.register(new Strings(this.filesystem))
+        Help.register(new Message())
         Help.register(this)
     }
 

@@ -314,6 +314,8 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
 .foot a { color: rgba(34, 211, 238, .7); text-decoration: none; padding: 8px; }
 .foot a:hover { color: var(--cy); }
 
+.btn.hot { border-color: #22d3ee; box-shadow: 0 0 0 1px #22d3ee, 0 0 22px rgba(34, 211, 238, .35); }
+.btn.hot small::after { content: " · you scanned this"; color: #22d3ee; }
 @media (prefers-reduced-motion: reduce) {
   #face { cursor: default; }
   .hint { display: none; }
@@ -341,6 +343,7 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
       <a class="btn" href="https://discord.com/users/229797098055401472"><span class="txt"><strong>Discord</strong> con.rs</span></a>
       <a class="btn" href="https://betacade.com"><span class="txt"><strong>Betacade</strong></span></a>
       <a class="btn" href="https://play.betacade.com/g/mattflix"><span class="txt"><strong>Mattflix</strong></span></a>
+      <a class="btn" href="https://play.betacade.com/g/party-time?utm_campaign=con-rs-hi"><span class="txt"><strong>Party Time</strong></span></a>
       <a class="btn" href="https://calendar.app.google/i2pjJ6eTgBKUKFoe7"><span class="txt"><strong>Book time</strong></span></a>
       <a class="btn" href="mailto:matt@con.rs"><span class="txt"><strong>Email</strong></span></a>
     </noscript>
@@ -393,6 +396,7 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
     { label: "Betacade Discord", sub: "join the server", href: "https://discord.gg/DNmPcNxm6S", icon: "chat" },
     { label: "Yu Can't Look Away", sub: "the bus game: drive it with your phone", href: "https://play.betacade.com/g/yu-cant-look-away", icon: "pad" },
     { label: "Mattflix", sub: "my little TV channel", href: "https://play.betacade.com/g/mattflix", icon: "tv" },
+    { id: "party-time", label: "Party Time", sub: "music visualizer: real cities, live trends, terrain", href: "https://play.betacade.com/g/party-time", campaign: true, icon: "tv" },
     { label: "Book time", sub: "pick a slot on my calendar", href: "https://calendar.app.google/i2pjJ6eTgBKUKFoe7", icon: "cal" },
     { label: "Email", sub: "matt@con.rs", href: "mailto:matt@con.rs", icon: "mail" },
     // { label: "Instagram", sub: "@HANDLE", href: "https://www.instagram.com/HANDLE", icon: "cam" },
@@ -416,6 +420,11 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
+  // ?ref=<id> (e.g. the QR on the Party Time projector): that link moves to the top, highlighted, and links that
+  // take a campaign carry it to Betacade, which counts where its players came from
+  var ref = (new URLSearchParams(location.search).get("ref") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+  LINKS.forEach(function (l) { if (l.campaign) l.href += (l.href.indexOf("?") < 0 ? "?" : "&") + "utm_campaign=" + encodeURIComponent("con-rs-hi" + (ref ? "-" + ref : "")); });
+  if (ref) { var top = LINKS.filter(function (l) { return l.id === ref; }); if (top.length) { top[0].hot = true; LINKS = top.concat(LINKS.filter(function (l) { return l.id !== ref; })); } }
   var nav = document.getElementById("links");
   nav.innerHTML = LINKS.map(function (l) {
     // Discord has no profile link by username: copy it instead.
@@ -423,7 +432,7 @@ button.btn { width: 100%; font: inherit; cursor: pointer; }
       '<span class="ic">' + svg(l.icon) + "</span>" +
       '<span class="txt"><strong>' + esc(l.label) + "</strong><small>" + esc(l.sub) + "</small></span></button>";
     var ext = /^https?:/.test(l.href);
-    return '<a class="btn" href="' + esc(l.href) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + (l.download ? ' download="' + esc(l.download) + '"' : "") + ">" +
+    return '<a class="btn' + (l.hot ? " hot" : "") + '" href="' + esc(l.href) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + (l.download ? ' download="' + esc(l.download) + '"' : "") + ">" +
       '<span class="ic">' + svg(l.icon) + "</span>" +
       '<span class="txt"><strong>' + esc(l.label) + "</strong><small>" + esc(l.sub) + "</small></span>" +
       svg("go", "go") + "</a>";
